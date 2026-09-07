@@ -1,7 +1,7 @@
-// Zig replacements for assembly mixer functions
-// These override weak symbols in mixer_asm.o via symbol interposition
+// ARM mixing kernels implemented in Zig inline assembly.
+// These share registers and stack state with mixer_asm.s.
 
-// External symbols from mixer_asm.o
+// External symbols from mixer_asm.s
 extern fn mpm_mix_complete() callconv(.naked) noreturn;
 extern fn mpm_after_clear() callconv(.naked) noreturn;
 extern fn mpm_aligned() callconv(.naked) noreturn;
@@ -72,7 +72,7 @@ const thumb_to_arm_preamble =
     \\
 ;
 
-// External data from mixer_asm.o
+// External data from mixer_asm.s
 extern var mm_fetch: [400]u8;
 
 /// mmMix_FetchSamples - Prefetch samples from ROM to IWRAM for faster mixing

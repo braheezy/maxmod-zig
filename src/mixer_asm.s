@@ -78,7 +78,7 @@ mpm_nullsample:
     .byte   128
 
 
-    .align 2
+    .align 2, 0 // Preserve zero padding after the silent sample.
 //-------------------------------------------------------------------------
 mmMixerMix: // params = { samples_count }
 //-------------------------------------------------------------------------
@@ -177,7 +177,7 @@ mpm_after_clear:
 
     ldr     r0, =mm_ratescale
     ldr     r0, [r0]
-    mul     rfreq, r0
+    mul     rfreq, r0, rfreq
     lsr     rfreq, #14
 
 // load mixing buffers

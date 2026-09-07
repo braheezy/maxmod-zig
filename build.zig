@@ -125,7 +125,11 @@ fn createMaxmodModule(
         .target = gba_target,
         .optimize = .ReleaseFast,
     });
-    maxmod_zig.addObjectFile(b.path("src/mixer_asm.o"));
+    // The mixer uses #define register aliases, so assemble it with preprocessing.
+    maxmod_zig.addCSourceFile(.{
+        .file = b.path("src/mixer_asm.s"),
+        .language = .assembly_with_preprocessor,
+    });
     maxmod_zig.addImport("build_options", build_options_mod);
     if (gba_module) |module| {
         maxmod_zig.addImport("gba", module);
