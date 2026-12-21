@@ -28,11 +28,11 @@ pub fn Runtime(comptime config: RuntimeConfig) type {
     return struct {
         const Self = @This();
 
-        module_channels: [config.module_channels]mm.ModuleChannel align(4) = [_]mm.ModuleChannel{.{}} ** config.module_channels,
-        active_channels: [config.mix_channels]mm.ActiveChannel align(4) = [_]mm.ActiveChannel{.{}} ** config.mix_channels,
-        mixing_channels: [config.mix_channels]mm.MixerChannel align(4) = [_]mm.MixerChannel{.{}} ** config.mix_channels,
-        mixing_memory: [mixing_buffer_byte_len / @sizeOf(u32)]u32 align(4) = [_]u32{0} ** (mixing_buffer_byte_len / @sizeOf(u32)),
-        wave_memory: [mixing_buffer_byte_len]u8 align(4) = [_]u8{0} ** mixing_buffer_byte_len,
+        module_channels: [config.module_channels]mm.ModuleChannel align(4) = @splat(.{}),
+        active_channels: [config.mix_channels]mm.ActiveChannel align(4) = @splat(.{}),
+        mixing_channels: [config.mix_channels]mm.MixerChannel align(4) = @splat(.{}),
+        mixing_memory: [mixing_buffer_byte_len / @sizeOf(u32)]u32 align(4) = @splat(0),
+        wave_memory: [mixing_buffer_byte_len]u8 align(4) = @splat(0),
 
         /// Initialize MaxMod with this runtime's static storage and soundbank.
         pub fn init(self: *Self, soundbank: []const u8) error{InvalidConfiguration}!void {

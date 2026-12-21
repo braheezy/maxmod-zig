@@ -53,7 +53,8 @@ pub const mm_bool = u8;
 pub const MM_MAIN: i32 = 0;
 pub const MM_JINGLE: i32 = 1;
 pub const mm_layer_type = usize;
-pub const mm_callback = ?*const fn (mm.Word, LayerType) mm.Word;
+/// Song messages pack the layer and message into one word. Other events pass the layer.
+pub const mm_callback = ?*const fn (mm.Word, mm.Word) mm.Word;
 pub const MM_PLAY_LOOP: i32 = 0;
 pub const MM_PLAY_ONCE: i32 = 1;
 pub const mm_pmode = usize;
@@ -351,7 +352,7 @@ pub fn mppProcessTick() linksection(".iwram") void {
         if (!ok) {
             mppStop();
             if (mmCallback != @as(mm_callback, @ptrCast(@alignCast(@as(?*anyopaque, @ptrFromInt(0)))))) {
-                _ = mmCallback.?(44, mpp_clayer);
+                _ = mmCallback.?(44, @backingInt(mpp_clayer));
             }
             return;
         }
@@ -386,7 +387,7 @@ pub fn mppProcessTick() linksection(".iwram") void {
     var ch: mm.Word = 0;
     while (ch < mm_gba.num_ach) : (ch +%= 1) {
         if (act_ch.*._type != 0) {
-            if (@intFromEnum(mpp_clayer) == @as(usize, @bitCast((@as(i32, @bitCast(@as(usize, act_ch.*.flags))) & ((@as(i32, 1) << @intCast(6)) | (@as(i32, 1) << @intCast(7)))) >> @intCast(6)))) {
+            if (@backingInt(mpp_clayer) == @as(usize, @bitCast((@as(i32, @bitCast(@as(usize, act_ch.*.flags))) & ((@as(i32, 1) << @intCast(6)) | (@as(i32, 1) << @intCast(7)))) >> @intCast(6)))) {
                 mpp_vars.afvol = act_ch.*.volume;
                 mpp_vars.panplus = 0;
                 mpp_Update_ACHN(layer, act_ch, act_ch.*.period, ch);
@@ -1059,7 +1060,7 @@ pub fn mpp_suspend(layer: mm_layer_type) void {
             break :blk_1 tmp;
         };
     }) {
-        if (activeChannelLayer(act_ch.*.flags) != @intFromEnum(layer)) continue;
+        if (activeChannelLayer(act_ch.*.flags) != @backingInt(layer)) continue;
         mix_ch.*.freq = 0;
     }
 }
@@ -1096,7 +1097,7 @@ pub fn mpp_resetchannels(channels: [*c]mm.ModuleChannel, num_ch: mm.Word) void {
     while (j < mm_gba.num_ach) : (j += 1) {
         const act_ch: [*c]mm.ActiveChannel = &mm_gba.achannels[curr_act_ch];
         const mix_ch: [*c]volatile mm.MixerChannel = &mixer.mm_mix_channels[curr_mix_ch];
-        if (activeChannelLayer(act_ch.*.flags) != @intFromEnum(mpp_clayer)) continue;
+        if (activeChannelLayer(act_ch.*.flags) != @backingInt(mpp_clayer)) continue;
 
         act_ch.* = .{};
         if (debug_enabled) mix_ch.*.src = shim.MIXCH_GBA_SRC_STOPPED;
@@ -1154,7 +1155,7 @@ pub fn mpp_setposition(layer_info: [*c]mm.LayerInfo, position: mm.Word) void {
             // It's playing once
             mppStop();
             if (mmCallback != null) {
-                _ = mmCallback.?(MMCB_SONGFINISHED, mpp_clayer);
+                _ = mmCallback.?(MMCB_SONGFINISHED, @backingInt(mpp_clayer));
             }
             return;
         } else {
@@ -1280,7 +1281,7 @@ pub fn mpph_FastForward(layer: [*c]mm.LayerInfo, rows_to_skip: mm.Word) void {
         if (!ok) {
             mppStop();
             if (mmCallback != null) {
-                _ = mmCallback.?(MMCB_SONGERROR, mpp_clayer);
+                _ = mmCallback.?(MMCB_SONGERROR, @backingInt(mpp_clayer));
             }
             break;
         }
@@ -1785,8 +1786,8 @@ pub fn mppex_PatternDelay(param: mm.Word, layer: [*c]mm.LayerInfo) void {
 pub fn mppex_SongMessage(param: mm.Word, layer: [*c]mm.LayerInfo) void {
     if (layer.*.tick != 0) return;
     if (mmCallback != null) {
-        const layer_type = (param & 15) | (@as(mm.Word, @intFromEnum(mpp_clayer)) << 4);
-        _ = mmCallback.?(@intCast(42), @enumFromInt(layer_type));
+        const message = (param & 15) | (@as(mm.Word, @backingInt(mpp_clayer)) << 4);
+        _ = mmCallback.?(42, message);
     }
 }
 pub fn mppe_Extended(param: mm.Word, act_ch: ?[*c]mm.ActiveChannel, channel: [*c]mm.ModuleChannel, layer: [*c]mm.LayerInfo) void {

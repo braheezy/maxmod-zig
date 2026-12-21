@@ -108,7 +108,7 @@ pub fn init(setup: *mm_gba.GBASystem) void {
     mm_mixbuffer = setup.*.mixing_memory;
     wavebuffer = setup.*.wave_memory;
     mp_writepos = wavebuffer;
-    const mode: mm.Word = @intFromEnum(setup.*.mixing_mode);
+    const mode: mm.Word = @backingInt(setup.*.mixing_mode);
     mm_gba.mm_mixlen = @intCast(mp_mixing_lengths.static[mode]);
     mm_ratescale = @intCast(mp_rate_scales.static[mode]);
     timerfreq = @intCast(mp_timing_sheet.static[mode]);

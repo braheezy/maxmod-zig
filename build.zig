@@ -1,5 +1,5 @@
-const std = @import("std");
 const ziggba = @import("ziggba");
+const std = @import("std");
 
 const gba_thumb_target_query = blk: {
     var t = std.Target.Query{
@@ -7,7 +7,7 @@ const gba_thumb_target_query = blk: {
         .cpu_model = .{ .explicit = &std.Target.arm.cpu.arm7tdmi },
         .os_tag = .freestanding,
     };
-    t.cpu_features_add.addFeature(@intFromEnum(std.Target.arm.Feature.thumb_mode));
+    t.cpu_features_add.addFeature(@backingInt(std.Target.arm.Feature.thumb_mode));
     break :blk t;
 };
 var gba_target: std.Build.ResolvedTarget = undefined;
@@ -20,17 +20,14 @@ pub fn build(b: *std.Build) void {
     const maxmod_opts = b.addOptions();
     maxmod_opts.addOption(bool, "xm_debug", xm_debug);
     _ = createMaxmodModule(b, "maxmod", maxmod_opts.createModule(), null);
+    if (!b.isRoot()) return;
     const gba_b = ziggba.GbaBuild.create(b);
 
-    // Handle file argument
-    const file_args = b.args orelse &[_][]const u8{};
-    const sfx_arg_list = isSfxArgList(file_args);
-    const selected_xm_file: []const u8 = if (file_args.len > 0 and !sfx_arg_list) file_args[0] else "bad_apple.xm";
-    const default_sfx_files = [_][]const u8{
+    const selected_xm_file = b.option([]const u8, "xm", "XM module path") orelse "bad_apple.xm";
+    const selected_sfx_files: []const []const u8 = b.option([]const []const u8, "sfx", "WAV paths") orelse &.{
         "assets/Ambulance.wav",
         "assets/firered_00A0.wav",
     };
-    const selected_sfx_files: []const []const u8 = if (sfx_arg_list) file_args else default_sfx_files[0..];
 
     const xm_opts = b.addOptions();
     xm_opts.addOption([]const u8, "xm_name", std.fs.path.basename(selected_xm_file));
@@ -67,10 +64,8 @@ fn createXmExample(
     const xm_step = b.step("xm", "Build XM demo ROM");
     // Create XM soundbank generation step using mmutil
     const xm_create_soundbank = b.addRunArtifact(mmutil_dep.artifact("mmutil-zig"));
-    xm_create_soundbank.addArgs(&.{
-        selected_xm_file,
-        "-oexamples/xm/soundbank.bin",
-    });
+    xm_create_soundbank.addFileArg(b.graph.cwdRelativePath(selected_xm_file));
+    const bank = xm_create_soundbank.addPrefixedOutputFileArg("-o", "soundbank.bin");
 
     const default_dep_start = b.default_step.dependencies.items.len;
 
@@ -83,7 +78,7 @@ fn createXmExample(
     const maxmod_zig = createMaxmodModule(b, "maxmod_xm", build_options_mod, xm_exe.gba_module);
     xm_exe.step.root_module.addImport("maxmod", maxmod_zig);
     xm_exe.step.root_module.addImport("build_options", build_options_mod);
-    xm_exe.step.step.dependOn(&xm_create_soundbank.step);
+    xm_exe.step.root_module.addAnonymousImport("soundbank.bin", .{ .root_source_file = bank });
     dependOnNewDefaultDeps(xm_step, b, default_dep_start);
 }
 
@@ -97,8 +92,10 @@ fn createSfxExample(
 
     const sfx_step = b.step("sfx", "Build SFX demo ROM");
     const sfx_create_soundbank = b.addRunArtifact(mmutil_dep.artifact("mmutil-zig"));
-    sfx_create_soundbank.addArgs(selected_sfx_files);
-    sfx_create_soundbank.addArg("-oexamples/sfx/soundbank.bin");
+    for (selected_sfx_files) |file| {
+        sfx_create_soundbank.addFileArg(b.graph.cwdRelativePath(file));
+    }
+    const bank = sfx_create_soundbank.addPrefixedOutputFileArg("-o", "soundbank.bin");
 
     const default_dep_start = b.default_step.dependencies.items.len;
 
@@ -110,7 +107,7 @@ fn createSfxExample(
     const maxmod_zig = createMaxmodModule(b, "maxmod_sfx", build_options_mod, sfx_exe.gba_module);
     sfx_exe.step.root_module.addImport("maxmod", maxmod_zig);
     sfx_exe.step.root_module.addImport("build_options", build_options_mod);
-    sfx_exe.step.step.dependOn(&sfx_create_soundbank.step);
+    sfx_exe.step.root_module.addAnonymousImport("soundbank.bin", .{ .root_source_file = bank });
     dependOnNewDefaultDeps(sfx_step, b, default_dep_start);
 }
 
@@ -123,7 +120,7 @@ fn createMaxmodModule(
     const maxmod_zig = b.addModule(name, .{
         .root_source_file = b.path("src/maxmod.zig"),
         .target = gba_target,
-        .optimize = .ReleaseFast,
+        .optimize = .fast,
     });
     // The mixer uses #define register aliases, so assemble it with preprocessing.
     maxmod_zig.addCSourceFile(.{
@@ -142,12 +139,4 @@ fn dependOnNewDefaultDeps(step: *std.Build.Step, b: *std.Build, start_index: usi
     for (deps[start_index..]) |dep| {
         step.dependOn(dep);
     }
-}
-
-fn isSfxArgList(args: []const []const u8) bool {
-    if (args.len == 0) return false;
-    for (args) |arg| {
-        if (!std.ascii.eqlIgnoreCase(std.fs.path.extension(arg), ".wav")) return false;
-    }
-    return true;
 }

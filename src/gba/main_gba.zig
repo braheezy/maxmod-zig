@@ -32,7 +32,7 @@ var module_count: u16 = 0;
 var module_table: [*]const u32 = undefined;
 var postmix_budget: u32 = 4;
 var premix_budget: u32 = 8;
-var mixbuffer: [@intFromEnum(MixLen._16khz) / @sizeOf(u32)]u32 = @import("std").mem.zeroes([@intFromEnum(MixLen._16khz) / @sizeOf(u32)]u32);
+var mixbuffer: [@backingInt(MixLen._16khz) / @sizeOf(u32)]u32 = @import("std").mem.zeroes([@backingInt(MixLen._16khz) / @sizeOf(u32)]u32);
 var mm_init_default_buffer: mm.Addr = @as(?*anyopaque, @ptrFromInt(0));
 var mix_debug_budget: u32 = 100;
 var stop_log_budget: u32 = 16;
@@ -69,11 +69,11 @@ pub fn initDefault(soundbank: mm.Addr, number_of_channels: mm.Word) !void {
     if (number_of_channels > 32) return error.InvalidNumberOfChannels;
 
     const size_of_channel: usize = (@sizeOf(mm.ModuleChannel) +% @sizeOf(mm.ActiveChannel)) +% @sizeOf(mm.MixerChannel);
-    const size_of_buffer: usize = @intFromEnum(MixLen._16khz) +% (number_of_channels *% size_of_channel);
+    const size_of_buffer: usize = @backingInt(MixLen._16khz) +% (number_of_channels *% size_of_channel);
 
     const wave_memory = shim.calloc(1, size_of_buffer);
     // Split up buffer
-    const module_offset: usize = @intFromEnum(MixLen._16khz);
+    const module_offset: usize = @backingInt(MixLen._16khz);
     const active_offset: usize = module_offset +% (number_of_channels *% @sizeOf(mm.ModuleChannel));
     const mixing_offset: usize = active_offset +% (number_of_channels *% @sizeOf(mm.ActiveChannel));
 
@@ -142,7 +142,7 @@ pub fn end() bool {
     return true;
 }
 var idx: usize = 0;
-pub var mix_stop_pending: [32]bool = [_]bool{false} ** 32;
+pub var mix_stop_pending: [32]bool = @splat(false);
 // Work routine, user _must_ call this every frame.
 pub fn frame() void {
     if (!initialized) return;
@@ -260,13 +260,13 @@ pub const MixMode = enum(u8) {
 
 pub fn mixingBufferByteLen(mode: MixMode) usize {
     return switch (mode) {
-        ._8khz => @intFromEnum(MixLen._8khz),
-        ._10khz => @intFromEnum(MixLen._10khz),
-        ._13khz => @intFromEnum(MixLen._13khz),
-        ._16khz => @intFromEnum(MixLen._16khz),
-        ._18khz => @intFromEnum(MixLen._18khz),
-        ._21khz => @intFromEnum(MixLen._21khz),
-        ._27khz => @intFromEnum(MixLen._27khz),
-        ._31khz => @intFromEnum(MixLen._31khz),
+        ._8khz => @backingInt(MixLen._8khz),
+        ._10khz => @backingInt(MixLen._10khz),
+        ._13khz => @backingInt(MixLen._13khz),
+        ._16khz => @backingInt(MixLen._16khz),
+        ._18khz => @backingInt(MixLen._18khz),
+        ._21khz => @backingInt(MixLen._21khz),
+        ._27khz => @backingInt(MixLen._27khz),
+        ._31khz => @backingInt(MixLen._31khz),
     };
 }

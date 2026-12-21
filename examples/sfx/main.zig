@@ -70,7 +70,7 @@ export fn main() void {
     drawUi(mm_gba.getSampleCount());
 
     var input: gba.input.BufferedKeysState = .{};
-    var active_handles = [_]mm.Sfxhand{0} ** bindings.len;
+    var active_handles: [bindings.len]mm.Sfxhand = @splat(0);
 
     while (true) {
         input.poll();

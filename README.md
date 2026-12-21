@@ -10,8 +10,9 @@ This is a WIP Zig port of the [MaxMod](https://github.com/blocksds/maxmod) GBA a
 # Build the library
 zig build
 
-# Build and run SFX example with custom WAV
-zig build xm -- your_audio.xm
+# Build and run XM example with a custom module
+zig build xm -Dxm=your_audio.xm
+zig build sfx -Dsfx=your_audio.wav
 ```
 
 ### In Your Project

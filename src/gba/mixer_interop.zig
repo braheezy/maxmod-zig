@@ -48,7 +48,6 @@ export fn mmMixer_ClearBuffer() linksection(".iwram") callconv(.naked) noreturn 
         \\3:
             \\b       mpm_after_clear
     );
-    unreachable;
 }
 
 /// mmMix_Skip - Skip mixing (volume is zero)
@@ -171,7 +170,6 @@ export fn mmMix_FetchSamples() linksection(".iwram") callconv(.naked) noreturn {
             // Continue to alignment check
             \\b       mmMix_CheckAlign
     );
-    unreachable;
 }
 
 /// mmMix_Dispatch - Determine mixing mode based on volume values
@@ -205,7 +203,6 @@ export fn mmMix_Dispatch() linksection(".iwram") callconv(.naked) noreturn {
             \\bne     mmMix_CenteredPanning
             \\b       mmMix_Skip
     );
-    unreachable;
 }
 
 /// mmMix_CheckAlign - Check buffer alignment and mix one sample if needed
@@ -252,7 +249,6 @@ export fn mmMix_CheckAlign() linksection(".iwram") callconv(.naked) noreturn {
             \\sub     r3, r3, #1
             \\b       mpm_aligned
     );
-    unreachable;
 }
 
 /// mmMix_Skip - Skip mixing (volume is zero)
@@ -263,7 +259,6 @@ export fn mmMix_Skip() linksection(".iwram") callconv(.naked) noreturn {
             \\add     r7, r7, r0
             \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMix_Remainder - Mix remaining samples after unrolled loops
@@ -308,7 +303,6 @@ export fn mmMix_Remainder() linksection(".iwram") callconv(.naked) noreturn {
         \\.end_mix_remaining_zig:
         \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMix_HardLeft - Mix hard-panned left channel
@@ -327,7 +321,6 @@ export fn mmMix_HardLeft() linksection(".iwram") callconv(.naked) noreturn {
             \\bgt     mmMix_Remainder
             \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMix_HardRight - Mix hard-panned right channel
@@ -351,7 +344,6 @@ export fn mmMix_HardRight() linksection(".iwram") callconv(.naked) noreturn {
             \\bgt     mmMix_Remainder
             \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMix_ArbPanning - Mix with arbitrary L/R panning (most complex, slowest)
@@ -451,7 +443,6 @@ export fn mmMix_ArbPanning() linksection(".iwram") callconv(.naked) noreturn {
             \\bgt     mmMix_Remainder
             \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMix_CenteredPanning - Mix center-panned audio (L=R volume)
@@ -519,7 +510,6 @@ export fn mmMix_CenteredPanning() linksection(".iwram") callconv(.naked) noretur
             \\bgt     mmMix_Remainder
             \\b       mpm_mix_complete
     );
-    unreachable;
 }
 
 /// mmMixer_PostProcess - Post-processing and function epilogue
@@ -633,7 +623,6 @@ export fn mmMixer_PostProcess() linksection(".iwram") callconv(.naked) noreturn 
             \\ldmfd   sp!, {r4-r11, lr}
             \\bx      lr
     );
-    unreachable;
 }
 
 /// mmMix_SingleChannel - Hard-panned single channel mixing (8 samples/loop)
