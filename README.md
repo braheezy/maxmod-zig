@@ -4,20 +4,10 @@ This is a WIP Zig port of the [MaxMod](https://github.com/blocksds/maxmod) GBA a
 
 ## Usage
 
-### Building
-
-```bash
-# Build the library
-zig build
-
-# Build and run XM example with a custom module
-zig build xm -Dxm=your_audio.xm
-zig build sfx -Dsfx=your_audio.wav
-```
-
-### In Your Project
-
-TBD. See [`examples`](./examples/) for now.
+Use Maxmod through [ZigGBA](https://github.com/braheezy/ziggba). Its
+[audio example](https://github.com/braheezy/ziggba/tree/main/examples/audio)
+shows how to play music and sound effects. Run `zig build audio` in ZigGBA
+to build the example ROM.
 
 ## Showcase
 
